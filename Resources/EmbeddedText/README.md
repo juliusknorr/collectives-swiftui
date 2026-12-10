@@ -1,5 +1,22 @@
 # Offline Nextcloud Text prototype
 
+## How it works
+
+Text is not built from source here. The recipe reuses Text's compiled production
+assets and bundles them into one local file:
+
+1. [`text.lock.json`](text.lock.json) pins a Text commit, its archive SHA-256 and the esbuild version.
+2. [`scripts/build-embedded-text.py`](../../scripts/build-embedded-text.py) (`make text-assets`, also run
+   by `make build`, Xcode and CI) downloads that commit's GitHub tarball and keeps `js/`, `css/` and `LICENSES/`.
+3. It patches the staged copy by exact string match (CSS-only preloading, `resetMarkdownContent`,
+   `freezeMarkdownContent`) and fails if a patch target changed.
+4. esbuild folds all chunks into one IIFE, `vendor/text.js`, next to `vendor/css/`, licences and `provenance.json`.
+5. [`scripts/bundle-mac.py`](../../scripts/bundle-mac.py) copies this directory into the app;
+   [`OfflineTextEditor.swift`](../../Sources/CollectivesApp/OfflineTextEditor.swift) loads it as local files
+   in a nonpersistent WKWebView.
+
+Bumping Text means updating the lock file and checking that the patches still apply.
+
 This directory packages the actual Nextcloud Text editor inside the native app.
 `vendor/provenance.json` pins the upstream source and documents build adjustments.
 The source is available at the pinned GitHub URL; license texts and generated
